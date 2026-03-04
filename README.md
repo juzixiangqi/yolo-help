@@ -18,7 +18,36 @@ cd yolo-help
 
 # 安装依赖
 uv add --editable ".[dev]"
+
+# 安装前端依赖
+cd frontend && npm install && cd ..
 ```
+
+## 使用方式
+
+本项目提供两种使用方式：命令行（CLI）和可视化Web界面。
+
+### 方式一：可视化Web界面（推荐）
+
+启动前后端服务：
+
+```bash
+# 终端1 - 启动后端API服务
+uv run python backend/main.py
+
+# 终端2 - 启动前端界面
+cd frontend && npm run dev
+```
+
+访问 http://localhost:5173 打开Web界面。
+
+**功能模块：**
+- **仪表盘**：系统概览和快捷入口
+- **数据集**：上传Label Studio JSON → 转换为YOLO格式
+- **训练**：配置参数 → 启动训练 → 实时监控指标和曲线
+- **推理**：上传图片 → 检测目标 → 查看结果并下载
+
+### 方式二：命令行（CLI）
 
 ## 快速开始
 
@@ -52,6 +81,26 @@ yolo-help predict --model runs/train/exp/weights/best.pt --image test.jpg
 
 ## 完整工作流程
 
+### Web界面工作流程
+
+```bash
+# 1. 启动服务
+uv run python backend/main.py              # 终端1: 启动后端
+cd frontend && npm run dev                  # 终端2: 启动前端
+
+# 2. 访问 http://localhost:5173
+
+# 3. 数据集页面 → 上传Label Studio JSON → 转换为YOLO格式
+
+# 4. 训练页面 → 选择模型和数据集 → 配置参数 → 开始训练
+#    - 实时监控训练进度、损失曲线、mAP指标
+#    - 支持随时停止训练
+
+# 5. 推理页面 → 选择训练好的模型 → 上传图片 → 查看检测结果
+```
+
+### CLI工作流程
+
 ```bash
 # 1. 启动预标注服务（在Label Studio中配置）
 yolo-help ml-backend --model yolov8n.pt
@@ -70,6 +119,18 @@ yolo-help train --data ./my_dataset/data.yaml --epochs 100 --batch 16
 # 6. 验证效果
 yolo-help predict --model runs/train/exp/weights/best.pt --image test.jpg
 ```
+
+## Web界面功能
+
+- **仪表盘**: 系统状态概览、快捷操作入口
+- **数据集管理**: 上传Label Studio JSON、自动解析统计、一键转换为YOLO格式
+- **训练控制台**: 
+  - 支持从 config.yaml 配置的模型字典中选择模型
+  - 实时显示训练进度、损失曲线（可切换损失/mAP视图）
+  - 实时更新指标卡片（mAP50、mAP50-95、Box Loss、CLS Loss）
+  - WebSocket实时通信
+  - 支持停止训练
+- **推理测试**: 支持选择预训练模型或训练好的模型、调整置信度、查看检测结果、下载结果图片
 
 ## CLI命令
 
@@ -134,6 +195,47 @@ yolo-help validate DATASET
 
 ## 项目结构
 
+### 后端 (backend/)
+
+```
+backend/
+├── api/                    # API路由
+│   ├── config.py          # 配置管理API
+│   ├── dataset.py         # 数据集API
+│   ├── training.py        # 训练任务API + WebSocket
+│   └── inference.py       # 推理API
+├── services/              # 业务逻辑服务
+│   ├── config_manager.py  # 配置管理（支持热更新）
+│   ├── dataset_manager.py # 数据集管理
+│   └── training_manager.py # 训练任务管理
+├── websocket/             # WebSocket处理
+└── main.py               # FastAPI入口
+```
+
+### 前端 (frontend/)
+
+```
+frontend/
+├── src/
+│   ├── api/              # API调用封装
+│   │   ├── config.ts
+│   │   ├── dataset.ts
+│   │   ├── training.ts
+│   │   └── inference.ts
+│   ├── views/            # 页面组件
+│   │   ├── DashboardView.vue
+│   │   ├── DatasetView.vue
+│   │   ├── TrainingView.vue
+│   │   └── InferenceView.vue
+│   ├── layouts/          # 布局组件
+│   │   └── MainLayout.vue
+│   ├── router/           # 路由配置
+│   ├── utils/            # 工具函数
+│   └── main.ts          # 入口文件
+```
+
+### CLI模块 (yolo_help/)
+
 ```
 yolo_help/
 ├── data/           # 数据处理模块
@@ -151,6 +253,39 @@ yolo_help/
 ```
 
 ## 配置示例
+
+### 模型配置 (config.yaml)
+
+在 `config.yaml` 中配置可用的模型列表，第一个模型将作为默认选项：
+
+```yaml
+models:
+  - name: "YOLOv8n (Nano)"
+    path: "models/yolov8n.pt"
+  - name: "YOLOv8s (Small)"
+    path: "models/yolov8s.pt"
+  - name: "YOLOv8m (Medium)"
+    path: "models/yolov8m.pt"
+  - name: "YOLOv8l (Large)"
+    path: "models/yolov8l.pt"
+  - name: "YOLOv8x (XLarge)"
+    path: "models/yolov8x.pt"
+
+training_defaults:
+  epochs: 100
+  batch_size: 16
+  img_size: 640
+  patience: 50
+
+inference_defaults:
+  conf_threshold: 0.25
+
+system:
+  config_reload_interval: 5  # 配置文件热更新检测间隔（秒）
+  max_log_entries: 1000
+  api_port: 8000
+  frontend_port: 5173
+```
 
 ### 训练配置 (configs/training.yaml)
 
