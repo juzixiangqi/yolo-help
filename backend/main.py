@@ -27,6 +27,11 @@ async def health_check():
     return {"status": "ok"}
 
 
+# 注册路由
+from api import config
+
+app.include_router(config.router)
+
 if __name__ == "__main__":
     import uvicorn
 
