@@ -17,7 +17,7 @@ git clone <repository-url>
 cd yolo-help
 
 # 安装依赖
-pip install -e ".[dev]"
+uv add --editable ".[dev]"
 ```
 
 ## 快速开始
