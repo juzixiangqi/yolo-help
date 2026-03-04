@@ -28,9 +28,10 @@ async def health_check():
 
 
 # 注册路由
-from api import config
+from api import config, dataset
 
 app.include_router(config.router)
+app.include_router(dataset.router)
 
 if __name__ == "__main__":
     import uvicorn
